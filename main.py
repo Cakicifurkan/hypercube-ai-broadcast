@@ -187,21 +187,20 @@ class HypercubeSystem:
             (0, "VERI_BASLAT", {"veri": veri})
         ])
 
-        for bit in range(BOYUT):
+        maske = (2 ** BOYUT) - 1
+
+        for bit in reversed(range(BOYUT)):
+            maske = maske ^ (1 << bit)
             gorevler = []
 
             for kaynak in range(THREAD_SAYISI):
-                if kaynak & (1 << bit):
-                    continue
+                if (kaynak & maske) == 0:
+                    if (kaynak & (1 << bit)) == 0:
+                        hedef = xor_komsusu(kaynak, bit)
 
-                if (kaynak >> (bit + 1)) != 0:
-                    continue
-
-                hedef = xor_komsusu(kaynak, bit)
-
-                gorevler.append(
-                    (kaynak, "VERI_GONDER", {"hedef": hedef})
-                )
+                        gorevler.append(
+                            (kaynak, "VERI_GONDER", {"hedef": hedef})
+                        )
 
             self.komutlari_gonder(gorevler)
 
@@ -256,23 +255,23 @@ class HypercubeSystem:
         log_yaz("Bütün model eğitimleri tamamlandı.")
 
     def sonuclari_topla(self):
-        for bit in reversed(range(BOYUT)):
+        maske = 0
+
+        for bit in range(BOYUT):
             gorevler = []
 
             for kaynak in range(THREAD_SAYISI):
-                if not (kaynak & (1 << bit)):
-                    continue
+                if (kaynak & maske) == 0:
+                    if (kaynak & (1 << bit)) != 0:
+                        hedef = xor_komsusu(kaynak, bit)
 
-                if (kaynak >> (bit + 1)) != 0:
-                    continue
-
-                hedef = xor_komsusu(kaynak, bit)
-
-                gorevler.append(
-                    (kaynak, "SONUC_GONDER", {"hedef": hedef})
-                )
+                        gorevler.append(
+                            (kaynak, "SONUC_GONDER", {"hedef": hedef})
+                        )
 
             self.komutlari_gonder(gorevler)
+
+            maske = maske ^ (1 << bit)
 
         log_yaz("Bütün sonuçlar T1 üzerinde toplandı.")
 
