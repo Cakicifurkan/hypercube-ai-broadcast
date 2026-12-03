@@ -189,7 +189,7 @@ class HypercubeSystem:
 
         maske = (2 ** BOYUT) - 1
 
-        for bit in reversed(range(BOYUT)):
+        for bit in range(BOYUT):
             maske = maske ^ (1 << bit)
             gorevler = []
 
@@ -257,7 +257,7 @@ class HypercubeSystem:
     def sonuclari_topla(self):
         maske = 0
 
-        for bit in range(BOYUT):
+        for bit in reversed(range(BOYUT)):
             gorevler = []
 
             for kaynak in range(THREAD_SAYISI):
