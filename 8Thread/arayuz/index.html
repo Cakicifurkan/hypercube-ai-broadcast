@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8 Düğümlü Hiperküp</title>
+<style>
+:root{
+  color-scheme:light;
+  --zemin:#edf1f5; --yuzey:#fff; --murekkep:#14263a; --ikincil:#55677a; --cizgi:#cfd8e1;
+  --dolu:#17395c; --bit0:#257de0; --bit1:#f47230; --bit2:#00b894; --iyi:#006c10; --kotu:#b32627;
+  --teknik:Bahnschrift,"DIN Alternate","Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--zemin);color:var(--murekkep);font:16px/1.45 "Segoe UI",system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--cizgi);background:var(--yuzey);border-radius:6px;padding:8px 14px}
+button:hover:not(:disabled){border-color:var(--ikincil)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--bit0);outline-offset:2px}
+h1,h2,h3{font-family:var(--teknik);margin:0;font-weight:600;line-height:1.2}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding:10px 20px;background:var(--yuzey);border-bottom:1px solid var(--cizgi)}
+h1{font-size:22px}
+.sekmeler{display:flex;gap:4px}
+.sekmeler button{border-color:transparent;font-family:var(--teknik)}
+.sekmeler button[aria-selected=true]{background:var(--zemin);font-weight:600}
+.sag{margin-left:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ana{background:var(--dolu);border-color:var(--dolu);color:#fff;font-weight:600}
+.ana:hover:not(:disabled){background:#0f2942}
+#durum{padding:6px 14px;background:#dce9f8;border-radius:6px;font-weight:600;font-size:15px}
+#durum.hata{background:#fbe3e3;color:var(--kotu)}
+main{flex:1;padding:14px 20px;min-height:0}
+#mimari{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:14px;height:100%}
+.kutu{background:var(--yuzey);border:1px solid var(--cizgi);border-radius:8px}
+.sahne{display:flex;flex-direction:column;min-width:0}
+#kup{flex:1;width:100%;min-height:380px;max-height:calc(100vh - 190px);display:block;user-select:none}
+.lejant{display:flex;flex-wrap:wrap;gap:4px 20px;padding:10px 16px 0;font-size:14px;color:var(--ikincil)}
+.lejant i{display:inline-block;width:22px;height:4px;border-radius:2px;margin-right:7px;vertical-align:middle}
+.kumanda{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--cizgi)}
+.kumanda>button{font-size:17px;padding:10px 20px;white-space:nowrap}
+#adimlar{flex:1;display:flex;gap:4px}
+#adimlar button{flex:1;padding:6px 0 0;border:0;border-top:5px solid var(--cizgi);border-radius:0;background:none;font-size:12.5px;color:var(--ikincil);min-width:0;line-height:1.2}
+#adimlar button.gecti{border-top-color:#8ba3bb}
+#adimlar button[aria-current=step]{border-top-color:var(--dolu);color:var(--murekkep);font-weight:600}
+aside{display:flex;flex-direction:column;gap:14px;min-width:0}
+.anlatim{padding:12px 18px;flex:1}
+.anlatim h2{font-size:24px;margin-bottom:8px}
+.anlatim p{margin:0 0 10px}
+.aktarim{width:100%;border-collapse:collapse;font-family:var(--teknik);font-size:16px}
+.aktarim td{padding:4px 0;border-top:1px solid var(--cizgi)}
+.aktarim td:last-child{text-align:right;color:var(--ikincil);font-size:14px}
+.aktarim b{font-weight:600}
+.not{font-size:14px;color:var(--ikincil)}
+.atama{padding:14px 18px}
+.atama h3{font-size:17px;display:flex;justify-content:space-between;align-items:center}
+.atama h3 button{font-size:13px;padding:3px 9px}
+.atama p{margin:4px 0 8px}
+#liste{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#liste button{display:flex;flex-direction:column;text-align:left;padding:5px 10px;line-height:1.25;touch-action:none;cursor:grab;overflow:hidden}
+#liste button span{font:13px var(--teknik);color:var(--ikincil)}
+#liste button b{font-weight:600;font-size:15px;white-space:nowrap}
+#liste button.secili{background:#dce9f8;border-color:var(--bit0)}
+.hedef-uzeri{border-color:var(--bit0)!important;background:#dce9f8!important}
+#suruklenen{position:fixed;pointer-events:none;z-index:9;background:var(--dolu);color:#fff;padding:7px 14px;border-radius:6px;font-weight:600;transform:translate(-50%,-50%)}
+/* küp */
+.kenar{stroke-width:2.5;opacity:.35}
+.kenar.agac{stroke-width:6;opacity:.75}
+.ok{fill:none;stroke-width:7;stroke-linecap:butt;stroke-dasharray:1}
+.kart{cursor:grab;touch-action:none}
+.kart rect{fill:var(--yuzey);stroke:#8ba3bb;stroke-width:2;transition:fill .3s,stroke .3s}
+.kart text{fill:var(--murekkep);transition:fill .3s}
+.kart .kod{font:600 19px var(--teknik)}
+.kart .ad{font:600 15px "Segoe UI",sans-serif}
+.kart .hal{font:13px "Segoe UI",sans-serif;fill:var(--ikincil)}
+.kart.dolu rect{fill:var(--dolu);stroke:var(--dolu)}
+.kart.dolu text{fill:#fff}.kart.dolu .hal{fill:#c6d8ea}
+.kart.bekliyor rect{stroke-dasharray:7 5}
+.kart.vurgu rect{stroke-width:5}
+.kart.hedef-uzeri rect{stroke:var(--bit0);stroke-width:5}
+.ileri .ok{animation:ciz .9s ease-out both}
+.ileri .uc{animation:belir .2s .75s both}
+.ileri .kart.alici rect,.ileri .kart.alici text{transition-delay:.8s}
+@keyframes ciz{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes belir{from{opacity:0}}
+.calisan rect{animation:nabiz 1.2s ease-in-out infinite alternate}
+@keyframes nabiz{to{fill:#2f689f}}
+/* sonuçlar */
+#sonuclar{display:grid;gap:14px;max-width:1360px;margin:0 auto}
+.ozet{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+.ozet div{padding:14px 18px;border-left:1px solid var(--cizgi)}
+.ozet div:first-child{border:0}
+.ozet span{color:var(--ikincil);font-size:14px;display:block}
+.ozet strong{font:600 32px/1.2 var(--teknik)}
+.hukum{padding:14px 18px}
+.hukum h2{font-size:21px;margin-bottom:4px}
+.hukum p{margin:4px 0 0}
+.iyi{color:var(--iyi)}.kotu{color:var(--kotu)}
+.ikili{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:14px}
+.blok{padding:14px 18px;min-width:0;overflow-x:auto}
+.blok h3{font-size:18px;margin-bottom:8px}
+table.veri{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.veri th{text-align:right;font-weight:600;font-size:13px;color:var(--ikincil);padding:4px 6px;border-bottom:1px solid var(--cizgi)}
+.veri td{text-align:right;padding:6px;border-bottom:1px solid var(--zemin);white-space:nowrap}
+.veri th:first-child,.veri td:first-child,.veri th.sol,.veri td.sol{text-align:left}
+#zaman{width:100%;display:block}
+#zaman text{font:13px "Segoe UI",sans-serif;fill:var(--ikincil)}
+#zaman .etiket{fill:var(--murekkep)}
+#zaman .cubuk{cursor:default}
+#ipucu{position:fixed;z-index:10;pointer-events:none;background:var(--murekkep);color:#fff;padding:6px 10px;border-radius:5px;font-size:14px}
+summary{cursor:pointer;font:600 18px var(--teknik)}
+.bos{padding:60px 20px;text-align:center}
+@media(max-width:1050px){#mimari,.ikili{grid-template-columns:minmax(0,1fr)}.ozet{grid-template-columns:1fr 1fr}#kup{max-height:none}}
+@media(max-width:640px){#adimlar button{font-size:0}.kumanda{gap:8px;padding:10px}.kumanda>button{padding:10px 12px}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>8 Düğümlü Hiperküp (Q3)</h1>
+  <div class="sekmeler" role="tablist">
+    <button role="tab" id="s-mimari" aria-controls="mimari" aria-selected="true">Mimari</button>
+    <button role="tab" id="s-sonuclar" aria-controls="sonuclar" aria-selected="false">Sonuçlar</button>
+  </div>
+  <div id="durum" role="status" hidden></div>
+  <div class="sag">
+    <label><input type="checkbox" id="seri" checked> Seri süreyi de ölç</label>
+    <button class="ana" id="calistir">Programı çalıştır</button>
+  </div>
+</header>
+<main>
+  <section id="mimari" role="tabpanel" aria-labelledby="s-mimari">
+    <div class="kutu sahne">
+      <div class="lejant">
+        <span><i style="background:var(--bit0)"></i>Sağdaki bit farklı (yatay)</span>
+        <span><i style="background:var(--bit1)"></i>Ortadaki bit farklı (dikey)</span>
+        <span><i style="background:var(--bit2)"></i>Soldaki bit farklı (derinlik)</span>
+      </div>
+      <svg id="kup" viewBox="25 15 820 555" role="img" aria-label="8 düğümlü hiperküp"></svg>
+      <div class="kumanda">
+        <button id="geri">← Geri</button>
+        <div id="adimlar"></div>
+        <button id="ileri" class="ana">İleri →</button>
+      </div>
+    </div>
+    <aside>
+      <div class="kutu anlatim" id="anlatim" aria-live="polite"></div>
+      <div class="kutu atama">
+        <h3>Hangi thread hangi modeli çalıştırsın? <button id="sifirla">Sıfırla</button></h3>
+        <p class="not">Sürükle veya iki modele sırayla tıkla, yer değiştirirler.</p>
+        <div id="liste"></div>
+      </div>
+    </aside>
+  </section>
+  <section id="sonuclar" role="tabpanel" aria-labelledby="s-sonuclar" hidden></section>
+</main>
+<div id="ipucu" hidden></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const kod = d => d.toString(2).padStart(3, "0");
+const ad = d => "T" + (d + 1);
+const sayi = (x, n = 1) => x.toLocaleString("tr-TR", {minimumFractionDigits: n, maximumFractionDigits: n});
+const boyut = b => b < 1024 ? b + " B" : sayi(b / 1024, b < 10240 ? 1 : 0) + " KB";
+const RENK = ["var(--bit0)", "var(--bit1)", "var(--bit2)"];
+const BIT_ADI = ["sağdaki", "ortadaki", "soldaki"];
+const EN = 148, BOY = 76;
+// Ön yüz 0xx, arka yüz 1xx. Sağdaki bit sağa, ortadaki aşağı, soldaki arkaya götürür.
+const KONUM = d => [120 + (d & 1 ? 400 : 0) + (d & 4 ? 230 : 0), 210 + (d & 2 ? 300 : 0) - (d & 4 ? 140 : 0)];
+
+let kurulum, modeller = {}, atama = [], adimlar = [], adim = 0, durum = {}, secili = null, oncekiCalisma = false, sonIz = "";
+
+function adimlariKur(plan) {
+  const liste = [{tur: "topoloji", kisa: "Topoloji"}, {tur: "baslangic", kisa: "Veri T1'de"}];
+  plan.dagitim.forEach((c, i) => liste.push({tur: "dagitim", no: i, ciftler: c, kisa: "Dağıtım " + (i + 1)}));
+  liste.push({tur: "egitim", kisa: "Eğitim"});
+  plan.toplama.forEach((c, i) => liste.push({tur: "toplama", no: i, ciftler: c, kisa: "Toplama " + (i + 1)}));
+  liste.push({tur: "son", kisa: "Sonuç"});
+  return liste;
+}
+
+// Seçili adıma kadar olan aktarımları uygulayıp her düğümün elindekini hesaplar.
+function kupDurumu(n) {
+  const veri = new Set(), sonuc = Array(8).fill(0), gonderdi = new Set();
+  let agac = [];
+  const hazir = d => modeller[atama[d]].hazir ? 1 : 0;
+  for (let i = 1; i <= n; i++) {
+    const a = adimlar[i];
+    if (a.tur === "baslangic") veri.add(0);
+    if (a.tur === "dagitim") a.ciftler.forEach(([, h]) => veri.add(h));
+    if (a.tur === "egitim") { for (let d = 0; d < 8; d++) sonuc[d] = hazir(d); agac = []; }
+    if (a.tur === "toplama") a.ciftler.forEach(([k, h]) => { sonuc[h] += sonuc[k]; sonuc[k] = 0; gonderdi.add(k); });
+    if (a.ciftler && i < n) agac.push(...a.ciftler);
+  }
+  return {veri, sonuc, gonderdi, agac};
+}
+
+const olculen = () => durum.sonuc && durum.sonuc.atama.join() === atama.join() ? durum.sonuc : null;
+
+function kirp([x, y], [hx, hy]) { // Doğrunun kart sınırından çıktığı nokta
+  const dx = hx - x, dy = hy - y;
+  const t = Math.min(dx ? (EN / 2 + 5) / Math.abs(dx) : Infinity, dy ? (BOY / 2 + 5) / Math.abs(dy) : Infinity);
+  return [x + dx * t, y + dy * t];
+}
+
+function kupuCiz(ileriMi) {
+  const a = adimlar[adim], s = kupDurumu(adim), canli = durum.calisiyor && a.tur === "egitim";
+  const aktif = a.ciftler || [], anahtar = (x, y) => Math.min(x, y) + "-" + Math.max(x, y);
+  const agac = new Set(s.agac.map(c => anahtar(...c)));
+  let h = "";
+  for (let d = 0; d < 8; d++) for (let b = 0; b < 3; b++) {
+    const k = d ^ (1 << b);
+    if (k < d) continue;
+    const [x1, y1] = KONUM(d), [x2, y2] = KONUM(k);
+    h += `<line class="kenar ${agac.has(anahtar(d, k)) ? "agac" : ""}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:${RENK[b]}"/>`;
+  }
+  for (const [k, hd] of aktif) {
+    const bit = Math.log2(k ^ hd), p = KONUM(k), q = KONUM(hd);
+    const u = Math.hypot(q[0] - p[0], q[1] - p[1]), ux = (q[0] - p[0]) / u, uy = (q[1] - p[1]) / u;
+    const [ax, ay] = kirp(p, q), [bx, by] = kirp(q, p);
+    const gx = bx - ux * 20, gy = by - uy * 20;
+    h += `<path class="ok" pathLength="1" d="M${ax} ${ay}L${gx} ${gy}" style="stroke:${RENK[bit]}"/>
+      <polygon class="uc" style="fill:${RENK[bit]}" points="${bx},${by} ${gx - uy * 14},${gy + ux * 14} ${gx + uy * 14},${gy - ux * 14}"/>`;
+  }
+  for (let d = 0; d < 8; d++) {
+    const [x, y] = KONUM(d), m = modeller[atama[d]];
+    let hal = "", sinif = "kart", renk = "";
+    const toplama = ["toplama", "son"].includes(a.tur);
+    if (toplama) {
+      if (s.gonderdi.has(d)) hal = "gönderdi";
+      else { sinif += " dolu"; hal = s.sonuc[d] + " sonuç"; }
+    } else if (a.tur === "egitim") {
+      const dd = (durum.dugum_durumlari || {})[d];
+      sinif += " dolu";
+      const o = olculen() && olculen().dugumler[d];
+      if (!m.hazir) hal = "model bekleniyor";
+      else if (canli) { hal = {egitiliyor: "eğitiliyor…", bitti: "bitti ✓", hata: "hata"}[dd] || "bekliyor"; if (dd === "egitiliyor") sinif += " calisan"; }
+      else if (o && o.aralik) hal = sayi(o.aralik[1] - o.aralik[0], 2) + " sn";
+      else hal = "eğitim";
+    } else if (s.veri.has(d)) { sinif += " dolu"; hal = "veri hazır"; }
+    else if (a.tur !== "topoloji") hal = "veri yok";
+    if (!m.hazir) sinif += " bekliyor";
+    const c = aktif.find(c => c[1] === d);
+    if (c) { sinif += " vurgu alici"; renk = `style="stroke:${RENK[Math.log2(c[0] ^ c[1])]}"`; }
+    const orta = hal ? 0 : 7;
+    h += `<g class="${sinif}" data-dugum="${d}" transform="translate(${x - EN / 2} ${y - BOY / 2})">
+      <rect width="${EN}" height="${BOY}" rx="8" ${renk}/>
+      <text class="kod" x="${EN / 2}" y="${23 + orta}" text-anchor="middle">${ad(d)} · ${kod(d)}</text>
+      <text class="ad" x="${EN / 2}" y="${44 + orta}" text-anchor="middle">${esc(m.ad)}</text>
+      <text class="hal" x="${EN / 2}" y="64" text-anchor="middle">${hal}</text></g>`;
+  }
+  $("kup").classList.toggle("ileri", !!ileriMi);
+  $("kup").innerHTML = h;
+}
+
+function anlatimiYaz() {
+  const a = adimlar[adim], s = kupDurumu(adim), o = olculen();
+  const hazirSayi = atama.filter(m => modeller[m].hazir).length;
+  let b, p;
+  if (a.tur === "topoloji") {
+    b = "8 thread bir küpün köşeleri";
+    p = `<p>Her köşe bir thread ve 3 bitlik bir adresi var. İki düğüm ancak adresleri <b>tek bir bitte</b> farklıysa komşudur.</p>
+      <p>Bu yüzden her düğümün tam 3 komşusu var. Örnek: ${ad(0)} (000) şunlara bağlı: 001, 010, 100.</p>
+      <p>Hiçbir düğüm diğerine 3 adımdan uzak değil: log₂ 8 = 3.</p>`;
+  } else if (a.tur === "baslangic") {
+    b = "Veri önce yalnızca T1'de";
+    p = `<p>T1 (000) sözcü düğüm. Digits veri setini hazırlıyor: 1.797 el yazısı rakam, her biri 8×8 piksel, %80 eğitim ve %20 test.</p>
+      <p>Diğer 7 düğümün aynı veriye ihtiyacı var. Tek tek göndermek 7 adım sürerdi, hiperküpte 3 adım yetiyor.</p>`;
+  } else if (a.tur === "dagitim") {
+    b = `Dağıtım, ${a.no + 1}. adım`;
+    p = `<p>${a.no ? "Veriyi alan her düğüm artık kendisi de gönderiyor. " : "T1 veriyi ilk komşusuna gönderiyor. "}Alıcı, gönderenin adresinde <b>${BIT_ADI[Math.log2(a.ciftler[0][0] ^ a.ciftler[0][1])]} bit</b> çevrilerek bulunuyor.</p>
+      <p>Veriye sahip düğüm: ${s.veri.size - a.ciftler.length} → <b>${s.veri.size}</b></p>`;
+  } else if (a.tur === "egitim") {
+    b = "Tüm düğümler aynı anda eğitiyor";
+    p = `<p>Aynı veri, farklı iş: her thread kendi kopyası üzerinde kendi modelini eğitiyor.</p>
+      <p>Bu aşama, <b>en yavaş model</b> bitince biter.</p>`;
+    if (o) {
+      const y = o.dugumler.filter(d => d.aralik).sort((x, z) => z.aralik[1] - x.aralik[1])[0];
+      if (y) p += `<p>Ölçülen en yavaş düğüm: <b>${ad(y.dugum)}, ${esc(modeller[y.modul].ad)}</b> (${sayi(y.aralik[1])} sn).</p>`;
+    }
+    if (hazirSayi < 8) p += `<p class="not">${atama.map((m, d) => modeller[m].hazir ? "" : `${ad(d)} düğümündeki ${esc(modeller[m].ad)} dosyası henüz eklenmedi.`).join("")}</p>`;
+  } else if (a.tur === "toplama") {
+    b = `Toplama, ${a.no + 1}. adım`;
+    p = `<p>Dağıtımın tam tersi. ${a.no ? "Her düğüm elinde biriken sonuçları birlikte gönderiyor." : "Son veri alan düğümler, sonucunu veriyi aldığı düğüme geri gönderiyor."}</p>
+      <p>Sonuç taşıyan düğüm: ${8 - s.gonderdi.size + a.ciftler.length} → <b>${8 - s.gonderdi.size}</b></p>`;
+  } else {
+    b = "Bütün sonuçlar T1'de";
+    p = `<p>${hazirSayi} modelin sonucu, 3 adımda sözcü düğümde toplandı.</p><p>Toplam 6 iletişim adımı: 3 dağıtım, 3 toplama.</p>
+      ${durum.sonuc ? '<button class="ana" id="sonuca">Sonuçları göster</button>' : '<p class="not">Gerçek sonuçlar için "Programı çalıştır" düğmesine bas.</p>'}`;
+  }
+  if (a.ciftler) {
+    p += '<table class="aktarim">' + a.ciftler.map(([k, h]) => {
+      const t = o && o.aktarimlar.find(t => t.faz === a.tur && t.kaynak === k && t.hedef === h);
+      return `<tr><td><b>${ad(k)} → ${ad(h)}</b></td><td>${kod(k)} → ${kod(h)}</td><td>${t ? boyut(t.bayt) + ", " + sayi(t.sure_ms, 2) + " ms" : ""}</td></tr>`;
+    }).join("") + "</table>";
+    if (o) p += `<p class="not" style="margin-top:8px">Boyut ve süreler ${durum.sonuc_kayitli ? "kayıtlı sonuçtan" : "son çalıştırmadan"} (${esc(o.tarih)}).</p>`;
+  }
+  $("anlatim").innerHTML = `<h2>${b}</h2>${p}`;
+  if ($("sonuca")) $("sonuca").onclick = () => sekme("sonuclar");
+}
+
+function adimaGit(n, ileriMi) {
+  adim = Math.max(0, Math.min(adimlar.length - 1, n));
+  $("geri").disabled = adim === 0;
+  $("ileri").disabled = adim === adimlar.length - 1;
+  [...$("adimlar").children].forEach((b, i) => {
+    b.classList.toggle("gecti", i < adim);
+    i === adim ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current");
+  });
+  kupuCiz(ileriMi); anlatimiYaz();
+}
+
+/* Model atama */
+function listeyiCiz() {
+  $("liste").innerHTML = atama.map((m, d) => `<button data-dugum="${d}" class="${secili === d ? "secili" : ""}" ${durum.calisiyor ? "disabled" : ""}>
+    <span>${ad(d)} · ${kod(d)}${modeller[m].hazir ? "" : " · bekleniyor"}</span><b>${esc(modeller[m].ad)}</b></button>`).join("");
+  $("sifirla").disabled = !!durum.calisiyor;
+}
+function degistir(x, y) {
+  [atama[x], atama[y]] = [atama[y], atama[x]];
+  secili = null;
+  try { localStorage.setItem("atama", JSON.stringify(atama)); } catch {}
+  listeyiCiz(); kupuCiz(); anlatimiYaz();
+}
+function sec(d) {
+  if (secili === null) secili = d;
+  else if (secili === d) secili = null;
+  else return degistir(secili, d);
+  listeyiCiz();
+}
+let surukle = null;
+const altindaki = e => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest("[data-dugum]"); };
+const uzeriTemizle = () => document.querySelectorAll(".hedef-uzeri").forEach(e => e.classList.remove("hedef-uzeri"));
+document.addEventListener("pointerdown", e => {
+  const el = e.target.closest("[data-dugum]");
+  if (!el || durum.calisiyor || e.button) return;
+  surukle = {d: +el.dataset.dugum, x: e.clientX, y: e.clientY, etiket: null};
+});
+document.addEventListener("pointermove", e => {
+  if (!surukle) return;
+  if (!surukle.etiket) {
+    if (Math.hypot(e.clientX - surukle.x, e.clientY - surukle.y) < 6) return;
+    surukle.etiket = document.createElement("div");
+    surukle.etiket.id = "suruklenen";
+    surukle.etiket.textContent = modeller[atama[surukle.d]].ad;
+    document.body.append(surukle.etiket);
+  }
+  surukle.etiket.style.left = e.clientX + "px"; surukle.etiket.style.top = e.clientY + "px";
+  uzeriTemizle();
+  const el = altindaki(e);
+  if (el && +el.dataset.dugum !== surukle.d) el.classList.add("hedef-uzeri");
+});
+document.addEventListener("pointerup", e => {
+  if (!surukle) return;
+  const s = surukle; surukle = null;
+  if (!s.etiket) return; // Sürükleme değil, tıklama: click olayı halleder.
+  s.etiket.remove(); uzeriTemizle();
+  const el = altindaki(e);
+  if (el && +el.dataset.dugum !== s.d && !durum.calisiyor) degistir(s.d, +el.dataset.dugum);
+  yutTik = true; setTimeout(() => yutTik = false);
+});
+document.addEventListener("pointercancel", () => { if (surukle && surukle.etiket) surukle.etiket.remove(); surukle = null; uzeriTemizle(); });
+let yutTik = false;
+$("liste").onclick = e => { const el = e.target.closest("[data-dugum]"); if (el && !yutTik) { const d = +el.dataset.dugum; sec(d); const y = $("liste").children[d]; if (y) y.focus(); } };
+$("sifirla").onclick = () => { atama = [...kurulum.varsayilan_atama]; try { localStorage.removeItem("atama"); } catch {} secili = null; listeyiCiz(); kupuCiz(); anlatimiYaz(); };
+
+/* Sonuçlar */
+function zamanCizelgesi(s) {
+  const p = s.performans, G = 620, sol = 158, sag = 58, sat = 30;
+  const seri = p.t_seri ? s.dugumler.filter(d => p.seri_sureler[d.dugum] != null) : [];
+  const enb = Math.max(p.t_islem, p.t_seri || 0), olcek = t => t / enb * (G - sol - sag);
+  const adimlar = [1, 2, 5, 10, 20, 50, 100, 200, 500], bir = adimlar.find(a => enb / a <= 6) || 1000;
+  const satir = 8 + (seri.length ? 1 : 0), Y = satir * sat + (seri.length ? 14 : 0);
+  let h = "";
+  for (let t = 0; t <= enb; t += bir) h += `<line x1="${sol + olcek(t)}" x2="${sol + olcek(t)}" y1="0" y2="${Y}" stroke="#dfe5eb"/><text x="${sol + olcek(t)}" y="${Y + 17}" text-anchor="middle">${t} sn</text>`;
+  const cubuk = (x, y, g, ipucu, renk) => `<rect class="cubuk" x="${x}" y="${y + 6}" width="${Math.max(g, 2)}" height="18" rx="${Math.min(4, g / 2)}" fill="${renk}" data-ipucu="${esc(ipucu)}"/>`;
+  s.dugumler.forEach((d, i) => {
+    const y = i * sat, isim = modeller[d.modul].ad;
+    h += `<text class="etiket" x="0" y="${y + 20}">${ad(d.dugum)} ${esc(isim)}</text>`;
+    if (d.aralik) {
+      const [b, e] = d.aralik;
+      h += cubuk(sol + olcek(b), y, olcek(e - b), `${ad(d.dugum)} ${isim}: paralelde ${sayi(e - b, 2)} sn`, "var(--bit0)")
+        + `<text x="${sol + olcek(e) + 7}" y="${y + 20}">${sayi(e - b, 1)}</text>`;
+    } else h += `<text x="${sol}" y="${y + 20}">${d.durum === "hata" ? "hata" : "model bekleniyor"}</text>`;
+  });
+  if (seri.length) {
+    const y = 8 * sat + 14; let t = 0;
+    h += `<line x1="0" x2="${G}" y1="${y - 7}" y2="${y - 7}" stroke="#8ba3bb"/><text class="etiket" x="0" y="${y + 20}">Seri (sırayla)</text>`;
+    for (const d of seri) {
+      const g = p.seri_sureler[d.dugum];
+      h += cubuk(sol + olcek(t), y, Math.max(olcek(g) - 2, .5), `${modeller[d.modul].ad}: tek başına ${sayi(g, 2)} sn`, "var(--bit1)");
+      t += g;
+    }
+    h += `<text x="${sol + olcek(t) + 7}" y="${y + 20}">${sayi(t, 1)}</text>`;
+  }
+  return `<svg id="zaman" viewBox="0 0 ${G} ${Y + 24}" role="img" aria-label="Modellerin paralel ve seri çalışma süreleri">${h}</svg>`;
+}
+
+function sonuclariCiz() {
+  const s = durum.sonuc;
+  if (!s) { $("sonuclar").innerHTML = '<div class="kutu bos"><h2>Henüz sonuç yok</h2><p>"Programı çalıştır" düğmesine basınca ölçümler burada görünür.</p></div>'; return; }
+  const p = s.performans, m = p.t_seri != null;
+  const enIyi = Math.max(...s.dugumler.map(d => d.metrikler.accuracy || 0));
+  const yavas = s.dugumler.filter(d => d.aralik).sort((a, b) => b.aralik[1] - a.aralik[1])[0];
+  const yuzde = x => x == null ? "–" : "%" + sayi(x * 100, 1);
+  let yorum = yavas ? `Paralel süreyi en yavaş düğüm belirliyor: ${ad(yavas.dugum)}, ${esc(modeller[yavas.modul].ad)}. ` : "";
+  if (m && yavas) {
+    const tek = p.seri_sureler[yavas.dugum], par = yavas.aralik[1] - yavas.aralik[0];
+    if (par > tek * 1.1) yorum += `Bu model tek başına ${sayi(tek)} sn, paralelde ${sayi(par)} sn sürdü, çünkü thread'ler aynı işlemciyi paylaşıyor.`;
+  }
+  $("sonuclar").innerHTML = `
+  <div class="kutu ozet">
+    <div><span>Paralel süre</span><strong>${sayi(p.t_paralel)} sn</strong></div>
+    <div><span>Seri süre</span><strong>${m ? sayi(p.t_seri) + " sn" : "ölçülmedi"}</strong></div>
+    <div><span>Hızlanma (seri / paralel)</span><strong>${m ? sayi(p.hizlanma, 2) + "×" : "–"}</strong></div>
+    <div><span>Verimlilik (hızlanma / ${p.dugum_sayisi} düğüm)</span><strong>${m ? "%" + sayi(p.verimlilik * 100, 0) : "–"}</strong></div>
+  </div>
+  <div class="kutu hukum">
+    ${m ? `<h2 class="${p.paralel_kazandi ? "iyi" : "kotu"}">${p.paralel_kazandi ? "✓ Paralel çalışma daha hızlı" : "✕ Bu çalıştırmada paralel daha hızlı değil"}</h2>` : "<h2>Seri süre ölçülmedi</h2>"}
+    <p>T<sub>iletişim</sub> + T<sub>işlem</sub> = ${sayi(p.t_iletisim * 1000, 1)} ms + ${sayi(p.t_islem, 2)} sn = <b>${sayi(p.t_paralel, 2)} sn</b>${m ? ` ${p.paralel_kazandi ? "&lt;" : "≥"} T<sub>seri</sub> = <b>${sayi(p.t_seri, 2)} sn</b>` : ""}</p>
+    <p>${yorum}</p>
+    <p class="not">${durum.sonuc_kayitli ? "Kayıtlı sonuç" : "Bu oturumda çalıştırıldı"}: ${esc(s.tarih)}</p>
+  </div>
+  <div class="ikili">
+    <div class="kutu blok"><h3>Kim ne kadar çalıştı?</h3>
+      <div class="lejant" style="padding:0 0 8px"><span><i style="background:var(--bit0)"></i>Paralel: aynı anda</span>${m ? '<span><i style="background:var(--bit1)"></i>Seri: arka arkaya</span>' : ""}</div>
+      ${zamanCizelgesi(s)}</div>
+    <div class="kutu blok"><h3>Model sonuçları (T1'de toplanan)</h3>
+      <table class="veri"><thead><tr><th>Düğüm</th><th class="sol">Model</th><th>Doğruluk</th><th>Kesinlik</th><th>Duyarlılık</th><th>F1</th><th>Paralel</th><th>Tek başına</th></tr></thead><tbody>
+      ${s.dugumler.map(d => `<tr><td>${ad(d.dugum)} · ${kod(d.dugum)}</td><td class="sol">${esc(modeller[d.modul].ad)}</td>` + (d.durum === "bitti"
+        ? `<td>${d.metrikler.accuracy === enIyi ? "<b>" + yuzde(d.metrikler.accuracy) + "</b>" : yuzde(d.metrikler.accuracy)}</td><td>${yuzde(d.metrikler.precision)}</td><td>${yuzde(d.metrikler.recall)}</td><td>${yuzde(d.metrikler.f1_score)}</td><td>${sayi(d.aralik[1] - d.aralik[0], 2)} sn</td><td>${m ? sayi(p.seri_sureler[d.dugum], 2) + " sn" : "–"}</td>`
+        : `<td colspan="6" class="sol ${d.durum === "hata" ? "kotu" : ""}">${d.durum === "hata" ? "Hata: " + esc(d.hata) : "Model dosyası bekleniyor"}</td>`) + "</tr>").join("")}
+      </tbody></table></div>
+  </div>
+  <details class="kutu blok"><summary>İletişim maliyeti: ${s.aktarimlar.length} aktarım, toplam ${sayi(p.t_iletisim * 1000, 1)} ms</summary>
+    <p>Her aktarımda veri byte dizisine çevrilip alıcıda yeniden açılıyor. Böylece her düğüm kendi bağımsız kopyasıyla çalışıyor.</p>
+    <table class="veri"><thead><tr><th>Aktarım</th><th class="sol">Aşama</th><th>Boyut</th><th>Paketleme</th><th>Açma</th><th>Toplam</th></tr></thead><tbody>
+    ${s.aktarimlar.map(t => `<tr><td>${ad(t.kaynak)} → ${ad(t.hedef)}</td><td class="sol">${t.faz === "dagitim" ? "Dağıtım" : "Toplama"}</td><td>${boyut(t.bayt)}</td><td>${sayi(t.paketleme_ms, 3)} ms</td><td>${sayi(t.acma_ms, 3)} ms</td><td>${sayi(t.sure_ms, 3)} ms</td></tr>`).join("")}
+    </tbody></table></details>`;
+}
+document.addEventListener("pointermove", e => {
+  const el = e.target.closest && e.target.closest("[data-ipucu]");
+  $("ipucu").hidden = !el;
+  if (el) { $("ipucu").textContent = el.dataset.ipucu; $("ipucu").style.left = Math.min(e.clientX + 14, innerWidth - 280) + "px"; $("ipucu").style.top = e.clientY + 16 + "px"; }
+});
+
+/* Çalıştırma */
+function sekme(ad_) {
+  for (const s of ["mimari", "sonuclar"]) { $(s).hidden = s !== ad_; $("s-" + s).setAttribute("aria-selected", s === ad_); }
+  if (ad_ === "sonuclar") sonuclariCiz();
+}
+function durumuYaz() {
+  const k = $("durum"), f = durum.faz;
+  k.className = durum.hata && !durum.calisiyor ? "hata" : "";
+  k.hidden = !durum.calisiyor && !durum.hata;
+  if (durum.calisiyor) {
+    const bitti = Object.values(durum.dugum_durumlari).filter(x => x === "bitti").length;
+    const top = atama.filter(m => modeller[m].hazir).length;
+    k.textContent = {
+      hazirlik: "Veri seti ve modeller hazırlanıyor…",
+      dagitim: "Veri 3 adımda dağıtılıyor…",
+      egitim: `Modeller paralel eğitiliyor: ${bitti} / ${top} bitti`,
+      toplama: "Sonuçlar T1'de toplanıyor…",
+      seri: `Karşılaştırma için modeller sırayla çalıştırılıyor${durum.seri_dugum != null ? ": " + modeller[atama[durum.seri_dugum]].ad : ""}`,
+    }[f] || "Çalışıyor…";
+  } else if (durum.hata) k.textContent = "Çalıştırma başarısız: " + durum.hata;
+  $("calistir").disabled = $("seri").disabled = !!durum.calisiyor;
+  $("calistir").textContent = durum.calisiyor ? "Çalışıyor…" : "Programı çalıştır";
+}
+async function yokla() {
+  try {
+    durum = await (await fetch("/api/durum")).json();
+    const bittiMi = oncekiCalisma && !durum.calisiyor;
+    if (durum.calisiyor !== oncekiCalisma) listeyiCiz();
+    const iz = JSON.stringify(durum.dugum_durumlari);
+    if (iz !== sonIz && adimlar[adim].tur === "egitim") kupuCiz();
+    sonIz = iz;
+    oncekiCalisma = durum.calisiyor;
+    durumuYaz();
+    if (bittiMi && !durum.hata) { adimaGit(adimlar.length - 1); sekme("sonuclar"); }
+  } catch {
+    $("durum").hidden = false; $("durum").className = "hata";
+    $("durum").textContent = "Program kapanmış görünüyor. Terminalde yeniden başlat: python arayuz.py";
+  }
+  if (oncekiCalisma) setTimeout(yokla, 400);
+}
+$("calistir").onclick = async () => {
+  $("calistir").disabled = true;
+  try {
+    const y = await fetch("/api/calistir", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({atama, seri: $("seri").checked})});
+    if (!y.ok) throw new Error((await y.json()).hata);
+    secili = null; oncekiCalisma = true;
+    sekme("mimari");
+    await yokla();
+    adimaGit(adimlar.findIndex(a => a.tur === "egitim"));
+    listeyiCiz();
+  } catch (h) {
+    $("durum").hidden = false; $("durum").className = "hata"; $("durum").textContent = "Başlatılamadı: " + h.message;
+    $("calistir").disabled = false;
+  }
+};
+$("s-mimari").onclick = () => sekme("mimari");
+$("s-sonuclar").onclick = () => sekme("sonuclar");
+$("ileri").onclick = () => adimaGit(adim + 1, true);
+$("geri").onclick = () => adimaGit(adim - 1);
+document.addEventListener("keydown", e => {
+  if ($("mimari").hidden || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); if (adim < adimlar.length - 1) adimaGit(adim + 1, true); }
+  if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); adimaGit(adim - 1); }
+});
+
+(async () => {
+  kurulum = await (await fetch("/api/kurulum")).json();
+  kurulum.modeller.forEach(m => modeller[m.modul] = m);
+  atama = [...kurulum.varsayilan_atama];
+  try {
+    const k = JSON.parse(localStorage.getItem("atama"));
+    if (Array.isArray(k) && [...k].sort().join() === [...atama].sort().join()) atama = k;
+  } catch {}
+  adimlar = adimlariKur(kurulum.plan);
+  $("adimlar").innerHTML = adimlar.map((a, i) => `<button title="${a.kisa}">${a.kisa}</button>`).join("");
+  [...$("adimlar").children].forEach((b, i) => b.onclick = () => adimaGit(i, i === adim + 1));
+  await yokla();
+  listeyiCiz();
+  adimaGit(0);
+})();
+</script>
+</body>
+</html>
