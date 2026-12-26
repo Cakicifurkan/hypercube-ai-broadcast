@@ -29,7 +29,7 @@ ağırlıkları ilk çalıştırmada bir kez indirilir. Gerekli paketler: `tenso
 | `model_vgg19.py` | yeni | VGG19 (ikinci ağır model) |
 | `model_knn.py` | yeni | KNN |
 | `model_logreg.py` | yeni | Lojistik Regresyon |
-| `model_mlp.py` | **5. modül sahibi yazacak** | MLP, fonksiyon adı `train_mlp` |
+| `model_mlp.py` | yeni | MLP (yapay sinir ağı) |
 | `hiperkup8.py` | yeni | Arayüz ile `main.py` arasındaki köprü, model listesi burada |
 | `veri_aktarim.py` | yeni | Veriyi düğümler arasında gerçekten kopyalar ve süresini ölçer |
 | `performans_analizi.py` | **5. modül sahibi yazacak** | Paralel-seri karşılaştırması: `karsilastir(gorevler, veri, t_paralel)` fonksiyonu `t_seri`, `hizlanma`, `verimlilik` alanlı bir sözlük döndürür. `gorevler`: `(düğüm, eğitim fonksiyonu)` listesi |

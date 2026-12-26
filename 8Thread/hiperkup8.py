@@ -25,7 +25,7 @@ KATALOG = [
     ("model_vgg19", "train_vgg19", "VGG19"),
     ("model_knn", "train_knn", "KNN"),
     ("model_logreg", "train_logreg", "Lojistik Regresyon"),
-    ("model_mlp", "train_mlp", "MLP"),  # 5. modül sahibi yazacak
+    ("model_mlp", "train_mlp", "MLP"),
 ]
 FONKSIYONLAR = {modul: fonksiyon for modul, fonksiyon, _ in KATALOG}
 VARSAYILAN_ATAMA = [modul for modul, _, _ in KATALOG]
