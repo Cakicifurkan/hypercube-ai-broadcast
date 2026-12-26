@@ -21,7 +21,7 @@ ağırlıkları ilk çalıştırmada bir kez indirilir. Gerekli paketler: `tenso
 
 | Dosya | Durum | Görevi |
 |---|---|---|
-| `main.py` | 5. modül, **değiştirilmedi** | Thread'ler, kuyruklar, XOR komşuluğu, dağıtım ve toplama sırası |
+| `main.py` | 5. modül, **8 düğüme geçişi (`BOYUT = 3`) sahibi yapacak** | Thread'ler, kuyruklar, XOR komşuluğu, dağıtım ve toplama sırası |
 | `model_vgg16.py` | 1. modül, tek satır değişti (`verbose=0`) | `prepare_data` ile veri hazırlığı ve VGG16 |
 | `model_gboost.py` | 2. modül, **değiştirilmedi** | Gradient Boosting |
 | `model_rf.py` | 3. modül, **değiştirilmedi** | Random Forest |
@@ -30,12 +30,13 @@ ağırlıkları ilk çalıştırmada bir kez indirilir. Gerekli paketler: `tenso
 | `model_knn.py` | yeni | KNN |
 | `model_logreg.py` | yeni | Lojistik Regresyon |
 | `model_mlp.py` | **5. modül sahibi yazacak** | MLP, fonksiyon adı `train_mlp` |
-| `hiperkup8.py` | yeni | `main.py`'yi 8 düğüme genişletir, model listesi burada |
-| `veri_aktarim.py` | yeni | 3. eksik: veriyi düğümler arasında gerçekten kopyalar ve süresini ölçer |
-| `performans_analizi.py` | yeni | 1. eksik: paralel ve seri süre, hızlanma, verimlilik |
+| `hiperkup8.py` | yeni | Arayüz ile `main.py` arasındaki köprü, model listesi burada |
+| `veri_aktarim.py` | yeni | Veriyi düğümler arasında gerçekten kopyalar ve süresini ölçer |
+| `performans_analizi.py` | **5. modül sahibi yazacak** | Paralel-seri karşılaştırması: `karsilastir(gorevler, veri, t_paralel)` fonksiyonu `t_seri`, `hizlanma`, `verimlilik` alanlı bir sözlük döndürür. `gorevler`: `(düğüm, eğitim fonksiyonu)` listesi |
 | `arayuz.py`, `arayuz/index.html` | yeni | Yerel sunucu ve arayüz |
 
-`main.py` doğrudan çalıştırılırsa eski 4 düğümlü sürüm çalışır. 8 düğüm için `arayuz.py` kullanılır.
+5. modülün parçaları gelene kadar arayüz açılır ve adım adım anlatım çalışır, eksik parçalar "bekleniyor"
+görünür. "Programı çalıştır" düğmesi `main.py` 8 düğüme geçince açılır.
 
 ## Akış
 

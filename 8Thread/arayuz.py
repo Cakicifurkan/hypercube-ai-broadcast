@@ -19,13 +19,13 @@ import hiperkup8
 KLASOR = Path(__file__).resolve().parent
 SAYFA = KLASOR / "arayuz" / "index.html"
 SONUC_DOSYASI = KLASOR / "sonuclar" / "son_sonuc.json"
+PLAN = hiperkup8.iletisim_plani()
 PORT = int(os.environ.get("PORT", 8008))
 
 kilit = threading.Lock()
 durum = {
     "calisiyor": False,
     "faz": None,
-    "seri_dugum": None,
     "dugum_durumlari": {},
     "hata": None,
     "sonuc": None,
@@ -43,14 +43,12 @@ def kayitli_sonucu_yukle():
         print(f"Kayıtlı sonuç okunamadı: {hata}")
 
 
-def bildir(faz=None, dugum=None, seri_dugum=None, **olay):
+def bildir(faz=None, dugum=None, **olay):
     with kilit:
         if faz:
             durum["faz"] = faz
         if dugum is not None:
             durum["dugum_durumlari"][dugum] = olay.get("durum")
-        if seri_dugum is not None:
-            durum["seri_dugum"] = seri_dugum
 
 
 def arka_planda_calistir(atama, seri):
@@ -61,8 +59,8 @@ def arka_planda_calistir(atama, seri):
         with kilit:
             durum["sonuc"] = sonuc
             durum["sonuc_kayitli"] = False
-        # Yedek olarak yalnızca hatasız ve seri ölçümü olan sonuç saklanır.
-        if seri and all(d["durum"] != "hata" for d in sonuc["dugumler"]):
+        # Yedek olarak yalnızca hatasız sonuç saklanır.
+        if "hata" not in sonuc["performans"] and all(d["durum"] != "hata" for d in sonuc["dugumler"]):
             SONUC_DOSYASI.parent.mkdir(exist_ok=True)
             SONUC_DOSYASI.write_text(metin, encoding="utf-8")
     except Exception as hata:
@@ -73,7 +71,6 @@ def arka_planda_calistir(atama, seri):
         with kilit:
             durum["calisiyor"] = False
             durum["faz"] = None
-            durum["seri_dugum"] = None
 
 
 class Istek(BaseHTTPRequestHandler):
@@ -92,7 +89,9 @@ class Istek(BaseHTTPRequestHandler):
             self.yanit(200, SAYFA.read_bytes(), "text/html; charset=utf-8")
         elif self.path == "/api/kurulum":
             self.yanit(200, {
-                "plan": hiperkup8.iletisim_plani(),
+                "plan": PLAN,
+                "main_hazir": hiperkup8.main_hazir(),
+                "karsilastirma_hazir": hiperkup8.karsilastirma_hazir(),
                 "varsayilan_atama": hiperkup8.VARSAYILAN_ATAMA,
                 "modeller": [
                     {"modul": m, "ad": ad, "hazir": hiperkup8.model_hazir(m)}

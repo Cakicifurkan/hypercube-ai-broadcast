@@ -286,7 +286,7 @@ function anlatimiYaz() {
   } else {
     b = "Bütün sonuçlar T1'de";
     p = `<p>${hazirSayi} modelin sonucu, 3 adımda sözcü düğümde toplandı.</p><p>Toplam 6 iletişim adımı: 3 dağıtım, 3 toplama.</p>
-      ${durum.sonuc ? '<button class="ana" id="sonuca">Sonuçları göster</button>' : '<p class="not">Gerçek sonuçlar için "Programı çalıştır" düğmesine bas.</p>'}`;
+      ${durum.sonuc ? '<button class="ana" id="sonuca">Sonuçları göster</button>' : '<p class="not">Gerçek sonuçlar için programı çalıştır.</p>'}`;
   }
   if (a.ciftler) {
     p += '<table class="aktarim">' + a.ciftler.map(([k, h]) => {
@@ -367,10 +367,10 @@ $("sifirla").onclick = () => { atama = [...kurulum.varsayilan_atama]; try { loca
 /* Sonuçlar */
 function zamanCizelgesi(s) {
   const p = s.performans, G = 620, sol = 158, sag = 58, sat = 30;
-  const seri = p.t_seri ? s.dugumler.filter(d => p.seri_sureler[d.dugum] != null) : [];
+  const seri = p.t_seri != null;
   const enb = Math.max(p.t_islem, p.t_seri || 0), olcek = t => t / enb * (G - sol - sag);
   const adimlar = [1, 2, 5, 10, 20, 50, 100, 200, 500], bir = adimlar.find(a => enb / a <= 6) || 1000;
-  const satir = 8 + (seri.length ? 1 : 0), Y = satir * sat + (seri.length ? 14 : 0);
+  const satir = 8 + (seri ? 1 : 0), Y = satir * sat + (seri ? 14 : 0);
   let h = "";
   for (let t = 0; t <= enb; t += bir) h += `<line x1="${sol + olcek(t)}" x2="${sol + olcek(t)}" y1="0" y2="${Y}" stroke="#dfe5eb"/><text x="${sol + olcek(t)}" y="${Y + 17}" text-anchor="middle">${t} sn</text>`;
   const cubuk = (x, y, g, ipucu, renk) => `<rect class="cubuk" x="${x}" y="${y + 6}" width="${Math.max(g, 2)}" height="18" rx="${Math.min(4, g / 2)}" fill="${renk}" data-ipucu="${esc(ipucu)}"/>`;
@@ -383,14 +383,10 @@ function zamanCizelgesi(s) {
         + `<text x="${sol + olcek(e) + 7}" y="${y + 20}">${sayi(e - b, 1)}</text>`;
     } else h += `<text x="${sol}" y="${y + 20}">${d.durum === "hata" ? "hata" : "model bekleniyor"}</text>`;
   });
-  if (seri.length) {
-    const y = 8 * sat + 14; let t = 0;
+  if (seri) {
+    const y = 8 * sat + 14, t = p.t_seri;
     h += `<line x1="0" x2="${G}" y1="${y - 7}" y2="${y - 7}" stroke="#8ba3bb"/><text class="etiket" x="0" y="${y + 20}">Seri (sırayla)</text>`;
-    for (const d of seri) {
-      const g = p.seri_sureler[d.dugum];
-      h += cubuk(sol + olcek(t), y, Math.max(olcek(g) - 2, .5), `${modeller[d.modul].ad}: tek başına ${sayi(g, 2)} sn`, "var(--bit1)");
-      t += g;
-    }
+    h += cubuk(sol, y, olcek(t), `Modeller sırayla: ${sayi(t, 2)} sn`, "var(--bit1)");
     h += `<text x="${sol + olcek(t) + 7}" y="${y + 20}">${sayi(t, 1)}</text>`;
   }
   return `<svg id="zaman" viewBox="0 0 ${G} ${Y + 24}" role="img" aria-label="Modellerin paralel ve seri çalışma süreleri">${h}</svg>`;
@@ -399,25 +395,22 @@ function zamanCizelgesi(s) {
 function sonuclariCiz() {
   const s = durum.sonuc;
   if (!s) { $("sonuclar").innerHTML = '<div class="kutu bos"><h2>Henüz sonuç yok</h2><p>"Programı çalıştır" düğmesine basınca ölçümler burada görünür.</p></div>'; return; }
-  const p = s.performans, m = p.t_seri != null;
+  const p = s.performans, m = p.t_seri != null, kazandi = m && p.t_paralel < p.t_seri;
+  const yok = p.hata ? "hata" : kurulum.karsilastirma_hazir ? "ölçülmedi" : "bekleniyor";
   const enIyi = Math.max(...s.dugumler.map(d => d.metrikler.accuracy || 0));
   const yavas = s.dugumler.filter(d => d.aralik).sort((a, b) => b.aralik[1] - a.aralik[1])[0];
   const yuzde = x => x == null ? "–" : "%" + sayi(x * 100, 1);
-  let yorum = yavas ? `Paralel süreyi en yavaş düğüm belirliyor: ${ad(yavas.dugum)}, ${esc(modeller[yavas.modul].ad)}. ` : "";
-  if (m && yavas) {
-    const tek = p.seri_sureler[yavas.dugum], par = yavas.aralik[1] - yavas.aralik[0];
-    if (par > tek * 1.1) yorum += `Bu model tek başına ${sayi(tek)} sn, paralelde ${sayi(par)} sn sürdü, çünkü thread'ler aynı işlemciyi paylaşıyor.`;
-  }
+  const yorum = yavas ? `Paralel süreyi en yavaş düğüm belirliyor: ${ad(yavas.dugum)}, ${esc(modeller[yavas.modul].ad)}. ` : "";
   $("sonuclar").innerHTML = `
   <div class="kutu ozet">
     <div><span>Paralel süre</span><strong>${sayi(p.t_paralel)} sn</strong></div>
-    <div><span>Seri süre</span><strong>${m ? sayi(p.t_seri) + " sn" : "ölçülmedi"}</strong></div>
+    <div><span>Seri süre</span><strong>${m ? sayi(p.t_seri) + " sn" : yok}</strong></div>
     <div><span>Hızlanma (seri / paralel)</span><strong>${m ? sayi(p.hizlanma, 2) + "×" : "–"}</strong></div>
     <div><span>Verimlilik (hızlanma / ${p.dugum_sayisi} düğüm)</span><strong>${m ? "%" + sayi(p.verimlilik * 100, 0) : "–"}</strong></div>
   </div>
   <div class="kutu hukum">
-    ${m ? `<h2 class="${p.paralel_kazandi ? "iyi" : "kotu"}">${p.paralel_kazandi ? "✓ Paralel çalışma daha hızlı" : "✕ Bu çalıştırmada paralel daha hızlı değil"}</h2>` : "<h2>Seri süre ölçülmedi</h2>"}
-    <p>T<sub>iletişim</sub> + T<sub>işlem</sub> = ${sayi(p.t_iletisim * 1000, 1)} ms + ${sayi(p.t_islem, 2)} sn = <b>${sayi(p.t_paralel, 2)} sn</b>${m ? ` ${p.paralel_kazandi ? "&lt;" : "≥"} T<sub>seri</sub> = <b>${sayi(p.t_seri, 2)} sn</b>` : ""}</p>
+    ${m ? `<h2 class="${kazandi ? "iyi" : "kotu"}">${kazandi ? "✓ Paralel çalışma daha hızlı" : "✕ Bu çalıştırmada paralel daha hızlı değil"}</h2>` : p.hata ? `<h2 class="kotu">Karşılaştırma hata verdi: ${esc(p.hata)}</h2>` : kurulum.karsilastirma_hazir ? "<h2>Seri süre ölçülmedi</h2>" : "<h2>Paralel-seri karşılaştırması bekleniyor</h2>"}
+    <p>T<sub>iletişim</sub> + T<sub>işlem</sub> = ${sayi(p.t_iletisim * 1000, 1)} ms + ${sayi(p.t_islem, 2)} sn = <b>${sayi(p.t_paralel, 2)} sn</b>${m ? ` ${kazandi ? "&lt;" : "≥"} T<sub>seri</sub> = <b>${sayi(p.t_seri, 2)} sn</b>` : ""}</p>
     <p>${yorum}</p>
     <p class="not">${durum.sonuc_kayitli ? "Kayıtlı sonuç" : "Bu oturumda çalıştırıldı"}: ${esc(s.tarih)}</p>
   </div>
@@ -426,10 +419,10 @@ function sonuclariCiz() {
       <div class="lejant" style="padding:0 0 8px"><span><i style="background:var(--bit0)"></i>Paralel: aynı anda</span>${m ? '<span><i style="background:var(--bit1)"></i>Seri: arka arkaya</span>' : ""}</div>
       ${zamanCizelgesi(s)}</div>
     <div class="kutu blok"><h3>Model sonuçları (T1'de toplanan)</h3>
-      <table class="veri"><thead><tr><th>Düğüm</th><th class="sol">Model</th><th>Doğruluk</th><th>Kesinlik</th><th>Duyarlılık</th><th>F1</th><th>Paralel</th><th>Tek başına</th></tr></thead><tbody>
+      <table class="veri"><thead><tr><th>Düğüm</th><th class="sol">Model</th><th>Doğruluk</th><th>Kesinlik</th><th>Duyarlılık</th><th>F1</th><th>Süre</th></tr></thead><tbody>
       ${s.dugumler.map(d => `<tr><td>${ad(d.dugum)} · ${kod(d.dugum)}</td><td class="sol">${esc(modeller[d.modul].ad)}</td>` + (d.durum === "bitti"
-        ? `<td>${d.metrikler.accuracy === enIyi ? "<b>" + yuzde(d.metrikler.accuracy) + "</b>" : yuzde(d.metrikler.accuracy)}</td><td>${yuzde(d.metrikler.precision)}</td><td>${yuzde(d.metrikler.recall)}</td><td>${yuzde(d.metrikler.f1_score)}</td><td>${sayi(d.aralik[1] - d.aralik[0], 2)} sn</td><td>${m ? sayi(p.seri_sureler[d.dugum], 2) + " sn" : "–"}</td>`
-        : `<td colspan="6" class="sol ${d.durum === "hata" ? "kotu" : ""}">${d.durum === "hata" ? "Hata: " + esc(d.hata) : "Model dosyası bekleniyor"}</td>`) + "</tr>").join("")}
+        ? `<td>${d.metrikler.accuracy === enIyi ? "<b>" + yuzde(d.metrikler.accuracy) + "</b>" : yuzde(d.metrikler.accuracy)}</td><td>${yuzde(d.metrikler.precision)}</td><td>${yuzde(d.metrikler.recall)}</td><td>${yuzde(d.metrikler.f1_score)}</td><td>${sayi(d.aralik[1] - d.aralik[0], 2)} sn</td>`
+        : `<td colspan="5" class="sol ${d.durum === "hata" ? "kotu" : ""}">${d.durum === "hata" ? "Hata: " + esc(d.hata) : "Model dosyası bekleniyor"}</td>`) + "</tr>").join("")}
       </tbody></table></div>
   </div>
   <details class="kutu blok"><summary>İletişim maliyeti: ${s.aktarimlar.length} aktarım, toplam ${sayi(p.t_iletisim * 1000, 1)} ms</summary>
@@ -461,10 +454,13 @@ function durumuYaz() {
       dagitim: "Veri 3 adımda dağıtılıyor…",
       egitim: `Modeller paralel eğitiliyor: ${bitti} / ${top} bitti`,
       toplama: "Sonuçlar T1'de toplanıyor…",
-      seri: `Karşılaştırma için modeller sırayla çalıştırılıyor${durum.seri_dugum != null ? ": " + modeller[atama[durum.seri_dugum]].ad : ""}`,
+      seri: "Karşılaştırma için modeller sırayla çalıştırılıyor…",
     }[f] || "Çalışıyor…";
   } else if (durum.hata) k.textContent = "Çalıştırma başarısız: " + durum.hata;
-  $("calistir").disabled = $("seri").disabled = !!durum.calisiyor;
+  else if (!kurulum.main_hazir) { k.hidden = false; k.textContent = "main.py'nin 8 düğüme geçirilmesi bekleniyor"; }
+  $("calistir").disabled = !!durum.calisiyor || !kurulum.main_hazir;
+  $("seri").disabled = !!durum.calisiyor || !kurulum.karsilastirma_hazir;
+  if (!kurulum.karsilastirma_hazir) $("seri").checked = false;
   $("calistir").textContent = durum.calisiyor ? "Çalışıyor…" : "Programı çalıştır";
 }
 async function yokla() {
