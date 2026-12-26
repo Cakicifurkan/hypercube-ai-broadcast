@@ -29,7 +29,7 @@ ağırlıkları ilk çalıştırmada bir kez indirilir. Gerekli paketler: `tenso
 | `model_vgg19.py` | yeni | VGG19 (ikinci ağır model) |
 | `model_knn.py` | yeni | KNN |
 | `model_logreg.py` | yeni | Lojistik Regresyon |
-| `model_mlp.py` | **5. modül sahibi yazacak** | MLP, ayrıntılar `8_MODEL_NOTU.md` içinde |
+| `model_mlp.py` | **5. modül sahibi yazacak** | MLP, fonksiyon adı `train_mlp` |
 | `hiperkup8.py` | yeni | `main.py`'yi 8 düğüme genişletir, model listesi burada |
 | `veri_aktarim.py` | yeni | 3. eksik: veriyi düğümler arasında gerçekten kopyalar ve süresini ölçer |
 | `performans_analizi.py` | yeni | 1. eksik: paralel ve seri süre, hızlanma, verimlilik |
